@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Ticket #{{ ticket.id }} - IT Ticketing{% endblock %}
+{% block content %}
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div>
+                    <h4>#{{ ticket.id }} — {{ ticket.title }}</h4>
+                    <div class="text-muted small">
+                        Submitted by {{ ticket.submitter.name }} on {{ ticket.created_at.strftime('%Y-%m-%d %H:%M') }}
+                    </div>
+                </div>
+                <div>
+                    <span class="badge badge-{{ ticket.status|lower|replace(' ', '-') }} me-1">{{ ticket.status }}</span>
+                    <span class="badge badge-{{ ticket.priority|lower }}">{{ ticket.priority }}</span>
+                </div>
+            </div>
+            <p class="text-muted mb-2">Category: {{ ticket.category }}</p>
+            <hr>
+            <p style="white-space: pre-wrap;">{{ ticket.description }}</p>
+        </div>
+
+        <h5 class="mb-3">Comments</h5>
+        {% for c in ticket.comments %}
+        <div class="card p-3 mb-2">
+            <div class="d-flex justify-content-between">
+                <strong>{{ c.user.name }}</strong>
+                <span class="text-muted small">{{ c.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+            </div>
+            {% if c.is_staff_note %}
+            <span class="badge bg-warning text-dark">Staff note</span>
+            {% endif %}
+            <p class="mt-2 mb-0" style="white-space: pre-wrap;">{{ c.body }}</p>
+        </div>
+        {% endfor %}
+
+        <div class="card p-4 mt-4">
+            <h6>Add comment</h6>
+            <form method="post" action="{{ url_for('add_comment', ticket_id=ticket.id) }}">
+                <textarea name="body" class="form-control mb-2" rows="3" required></textarea>
+                {% if current_user.is_staff %}
+                <div class="form-check mb-2">
+                    <input type="checkbox" name="is_staff_note" class="form-check-input" id="staffNote">
+                    <label class="form-check-label" for="staffNote">Staff-only note</label>
+                </div>
+                {% endif %}
+                <button type="submit" class="btn btn-primary">Post</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card p-4">
+            <h5 class="mb-3">Details</h5>
+            <p class="mb-2"><strong>Assignee:</strong> {{ ticket.assignee.name if ticket.assignee else 'Unassigned' }}</p>
+            <p class="mb-2"><strong>Created:</strong> {{ ticket.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
+            <p class="mb-2"><strong>Updated:</strong> {{ ticket.updated_at.strftime('%Y-%m-%d %H:%M') }}</p>
+            {% if ticket.resolved_at %}
+            <p class="mb-4"><strong>Resolved:</strong> {{ ticket.resolved_at.strftime('%Y-%m-%d %H:%M') }}</p>
+            {% endif %}
+
+            {% if current_user.is_staff %}
+            <hr>
+            <h6 class="mb-3">Staff actions</h6>
+            {% if not ticket.assignee or ticket.assignee_id != current_user.id %}
+            <form method="post" action="{{ url_for('claim_ticket', ticket_id=ticket.id) }}" class="mb-3">
+                <button type="submit" class="btn btn-outline-warning w-100">Claim ticket</button>
+            </form>
+            {% endif %}
+            <form method="post" action="{{ url_for('update_ticket', ticket_id=ticket.id) }}">
+                <div class="mb-2">
+                    <label class="form-label small">Status</label>
+                    <select name="status" class="form-select form-select-sm">
+                        <option value="Open" {% if ticket.status == 'Open' %}selected{% endif %}>Open</option>
+                        <option value="In Progress" {% if ticket.status == 'In Progress' %}selected{% endif %}>In Progress</option>
+                        <option value="Resolved" {% if ticket.status == 'Resolved' %}selected{% endif %}>Resolved</option>
+                        <option value="Closed" {% if ticket.status == 'Closed' %}selected{% endif %}>Closed</option>
+                    </select>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small">Assignee</label>
+                    <select name="assignee_id" class="form-select form-select-sm">
+                        <option value="">Unassigned</option>
+                        {% for u in staff_users %}
+                        <option value="{{ u.id }}" {% if ticket.assignee_id == u.id %}selected{% endif %}>{{ u.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Update</button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+</div>
+<a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary">← Back to Dashboard</a>
+{% endblock %}

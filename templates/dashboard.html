@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - IT Ticketing{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4>Tickets</h4>
+    <a href="{{ url_for('new_ticket') }}" class="btn btn-primary">+ New Ticket</a>
+</div>
+
+{% if tickets %}
+<div class="table-responsive">
+    <table class="table table-dark table-hover">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Title</th>
+                <th>Status</th>
+                <th>Priority</th>
+                {% if current_user.is_staff %}
+                <th>Submitter</th>
+                <th>Assignee</th>
+                {% endif %}
+                <th>Updated</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for t in tickets %}
+            <tr>
+                <td>#{{ t.id }}</td>
+                <td>{{ t.title[:50] }}{% if t.title|length > 50 %}...{% endif %}</td>
+                <td><span class="badge badge-{{ t.status|lower|replace(' ', '-') }}">{{ t.status }}</span></td>
+                <td><span class="badge badge-{{ t.priority|lower }}">{{ t.priority }}</span></td>
+                {% if current_user.is_staff %}
+                <td>{{ t.submitter.name }}</td>
+                <td>{{ t.assignee.name if t.assignee else '—' }}</td>
+                {% endif %}
+                <td>{{ t.updated_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                <td><a href="{{ url_for('view_ticket', ticket_id=t.id) }}" class="btn btn-sm btn-outline-primary">View</a></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="card p-5 text-center text-muted">
+    <p class="mb-0">No tickets yet. <a href="{{ url_for('new_ticket') }}">Create your first ticket</a></p>
+</div>
+{% endif %}
+{% endblock %}
